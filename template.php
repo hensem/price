@@ -55,6 +55,7 @@
 			<select id="select-item" data-native-menu="false" class="selectpicker" data-live-search="true">
 				<option value="0">Select item....</option>
 			</select>
+			<span id="stale-months-display" style="margin-left:12px;font-size:.9rem;color:#555;"></span>
 			
 			<div id="item_detail"  style="display: none;">
 				<br />

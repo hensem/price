@@ -184,8 +184,15 @@ switch ($url_param) {
         try {
             $conn = connect_db();
 
+            // Resolve stale_months: use item's value if set, else fall back to config
+            $sm_stmt = $conn->prepare('SELECT stale_months FROM item WHERE id = ?');
+            $sm_stmt->execute([$item_id]);
+            $sm_row = $sm_stmt->fetch(PDO::FETCH_ASSOC);
+            $is_default = ($sm_row && $sm_row['stale_months'] !== null) ? false : true;
+            $stale_months = $is_default ? PRICE_STALE_MONTHS : (int)$sm_row['stale_months'];
+
             // Build the query with proper ORDER BY syntax
-            $q = "select * from v_item_shop where item_id = ? order by (last_update < datetime('now', '-" . PRICE_STALE_MONTHS . " months')), `{$sort}` {$dir}";
+            $q = "select * from v_item_shop where item_id = ? order by (last_update < datetime('now', '-" . $stale_months . " months')), `{$sort}` {$dir}";
             $stmt = $conn->prepare($q);
             if (!$stmt) {
                 header('Content-Type: application/json');
@@ -202,7 +209,7 @@ switch ($url_param) {
 
             disconnect_db($conn);
             header('Content-Type: application/json');
-            echo json_encode(['success' => true, 'items' => $items], JSON_PRETTY_PRINT);
+            echo json_encode(['success' => true, 'items' => $items, 'stale_months' => $stale_months, 'stale_is_default' => $is_default], JSON_PRETTY_PRINT);
         } catch (Exception $e) {
             header('Content-Type: application/json');
             http_response_code(500);

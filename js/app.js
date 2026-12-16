@@ -24,6 +24,7 @@ const renderTableHeader = (itemId, itemName, unit, sort, dir, variant) => {
     const shopDir = sort === "shop" ? (dir === "asc" ? "desc" : "asc") : "asc";
     const variantDir = sort === "variant" ? (dir === "asc" ? "desc" : "asc") : "asc";
     const priceDir = sort === "price_per_unit" ? (dir === "asc" ? "desc" : "asc") : "asc";
+    const dateDir = sort === "last_update" ? (dir === "asc" ? "desc" : "asc") : "desc";
 
     return `
         <table border="1">
@@ -38,7 +39,9 @@ const renderTableHeader = (itemId, itemName, unit, sort, dir, variant) => {
                 <th>
                     <a href='javascript:void(0)' data-item-id='${itemId}' data-sort='price_per_unit' data-dir='${priceDir}' data-variant='${variant}' class='sort-link'>Price per ${unit}</a>
                 </th>
-                <th>Date</th>
+                <th>
+                    <a href='javascript:void(0)' data-item-id='${itemId}' data-sort='last_update' data-dir='${dateDir}' data-variant='${variant}' class='sort-link'>Date</a>
+                </th>
                 <th>Note</th>
                 <th></th>
             </tr>
@@ -46,13 +49,12 @@ const renderTableHeader = (itemId, itemName, unit, sort, dir, variant) => {
 }
 
 
-const renderItemRow = (item, index, sort, dir, variant) => {
+const renderItemRow = (item, index, sort, dir, variant, staleMonths) => {
     const now = new Date();
     const then = new Date(item.last_update);
 
-	const months = STALE_MONTHS;
     const monthsAgo = new Date(now);
-    monthsAgo.setMonth(monthsAgo.getMonth() - months);
+    monthsAgo.setMonth(monthsAgo.getMonth() - staleMonths);
 
     const isOlderThanMonthsAgo = then < monthsAgo;
 
@@ -228,8 +230,11 @@ function item_select_item(value, sort, dir, variant) {
 				const itemId = data.items[0].item_id;
 				const itemName = data.items[0].item;
 				const unit = data.items[0].unit;
+				const staleMonths = data.stale_months;
+				const staleLabel = data.stale_is_default ? `${staleMonths} (Default)` : `${staleMonths}`;
+				$('#stale-months-display').text(`Stale Month: ${staleLabel}`);
 				let html = renderTableHeader(itemId, itemName, unit, sort, dir, variant);
-				html += data.items.map((item, index) => renderItemRow(item, index, sort, dir, variant)).join('');
+				html += data.items.map((item, index) => renderItemRow(item, index, sort, dir, variant, staleMonths)).join('');
 				html += renderTableFooter(itemId);
 				$("#item_detail_content").html(html);
 				$("#item_detail").show();
